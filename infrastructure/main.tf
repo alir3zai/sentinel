@@ -17,7 +17,7 @@ provider "azurerm" {
 # Create a resource group
 resource "azurerm_resource_group" "example" {
   name     = "sentinel-rg"
-  location = "Spaincentral"
+  location = "West Europe"
 }
 
 # Create a virtual network within the resource group
