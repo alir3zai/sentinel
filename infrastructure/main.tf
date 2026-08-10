@@ -17,7 +17,7 @@ provider "azurerm" {
 # Create a resource group
 resource "azurerm_resource_group" "example" {
   name     = "sentinel-rg"
-  location = "West Europe"
+  location = "Spain Central"
 }
 
 # Create a virtual network within the resource group
@@ -28,15 +28,24 @@ resource "azurerm_virtual_network" "example" {
   address_space       = ["10.0.0.0/16"]
 }
 
-resource "azurerm_subnet" "cp" {
+resource "azurerm_subnet" "cp"{
   name                 = "sentinel-subnet"
   resource_group_name  = azurerm_resource_group.example.name
   virtual_network_name = azurerm_virtual_network.example.name
   address_prefixes     = ["10.0.1.0/24"]
 }
 
+
 resource "azurerm_public_ip" "cp" {
   name                = "sentinel-cp-ip"
+  resource_group_name = azurerm_resource_group.example.name
+  location            = azurerm_resource_group.example.location
+  allocation_method   = "Static"
+  sku                 = "Standard"
+}
+
+resource "azurerm_public_ip" "worker1" {
+  name                = "sentinel-worker1-ip"
   resource_group_name = azurerm_resource_group.example.name
   location            = azurerm_resource_group.example.location
   allocation_method   = "Static"
@@ -61,6 +70,7 @@ resource "azurerm_network_security_group" "cp" {
   }
 }
 
+
 resource "azurerm_network_interface" "cp" {
   name                = "sentinel-cp-nic"
   resource_group_name = azurerm_resource_group.example.name
@@ -69,13 +79,32 @@ resource "azurerm_network_interface" "cp" {
   ip_configuration {
     name                          = "internal"
     subnet_id                     = azurerm_subnet.cp.id
-    private_ip_address_allocation = "Static"
-    private_ip_address            = "10.0.1.4"
+    private_ip_address_allocation = "Dynamic"
+#   private_ip_address            = "10.0.1.4"
     public_ip_address_id          = azurerm_public_ip.cp.id
+  }
+}
+
+resource "azurerm_network_interface" "worker1" {
+  name                = "sentinel-worker1-nic"
+  resource_group_name = azurerm_resource_group.example.name
+  location            = azurerm_resource_group.example.location
+
+  ip_configuration {
+    name                          = "internal"
+    subnet_id                     = azurerm_subnet.cp.id
+    private_ip_address_allocation = "Dynamic"
+#   private_ip_address            = "10.0.1.4"
+    public_ip_address_id          = azurerm_public_ip.worker1.id
   }
 }
 
 resource "azurerm_network_interface_security_group_association" "cp" {
   network_interface_id     = azurerm_network_interface.cp.id
+  network_security_group_id = azurerm_network_security_group.cp.id
+}
+
+resource "azurerm_network_interface_security_group_association" "worker1" {
+  network_interface_id     = azurerm_network_interface.worker1.id
   network_security_group_id = azurerm_network_security_group.cp.id
 }
